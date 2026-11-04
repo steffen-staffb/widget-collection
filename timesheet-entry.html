@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Staffbase brand color via ?brand= URL param (sb-brand-url-param) -->
+<script>(function(){try{var b=new URLSearchParams(location.search).get('brand');if(b&&/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(b)){document.documentElement.style.setProperty('--sb-brand',b);}}catch(e){}})();</script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="widget-name" content="Timesheet Entry">
+<meta name="widget-description" content="Enter working times manually and track draft, submitted and approved days">
+<meta name="widget-tags" content="HR Data, Scheduling">
+<title>Timesheet Entry</title>
+
+<style>
+    :root {
+        --primary: var(--sb-brand, #2563eb);
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --text: #1f2937;
+        --text-light: #6b7280;
+        --bg: #ffffff;
+        --bg-gray: #f9fafb;
+        --border: #e5e7eb;
+    }
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --primary: var(--sb-brand, #3b9eff);
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --text: #f3f4f6;
+            --text-light: #9ca3af;
+            --bg: #1f2937;
+            --bg-gray: #111827;
+            --border: #374151;
+        }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        margin: 0;
+        padding: 0;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .widget {
+        width: 100%;
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 16px;
+    }
+
+    .widget h2 { margin: 0 0 4px 0; font-size: 22px; letter-spacing: -0.01em; }
+    .widget .sub { color: var(--text-light); margin: 0 0 16px 0; font-size: 14px; }
+
+    .cw-card {
+        background: var(--bg-gray);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 14px;
+    }
+    .cw-card h3 { margin: 0 0 12px 0; font-size: 15px; }
+
+    /* Summary */
+    .ts-summary { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: end; }
+    .ts-summary-label { font-size: 12px; color: var(--text-light); text-transform: uppercase; letter-spacing: .04em; }
+    .ts-summary-value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .ts-summary-value small { font-size: 14px; font-weight: 500; color: var(--text-light); }
+    .ts-bar { grid-column: 1 / -1; height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .ts-bar > i { display: block; height: 100%; background: var(--primary); border-radius: 99px; transition: width .3s; }
+    .ts-counts { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+    /* Form */
+    .ts-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .ts-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .ts-field label { font-size: 12px; color: var(--text-light); font-weight: 600; }
+    .ts-field.full { grid-column: 1 / -1; }
+    .cw-input {
+        width: 100%;
+        padding: 10px 10px;
+        font: inherit;
+        font-size: 15px;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        min-width: 0;
+    }
+    .cw-input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .ts-net { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--text-light); }
+    .ts-net b { color: var(--text); font-size: 18px; }
+    .ts-field.ts-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+    .ts-field.ts-net { flex-direction: row; justify-content: space-between; align-items: flex-end; padding-bottom: 6px; }
+    .ts-actions .cw-btn { flex: 1 1 140px; }
+    .ts-error { color: var(--danger); font-size: 13px; min-height: 18px; }
+
+    .cw-btn {
+        padding: 11px 14px;
+        font-size: 14px;
+        border-radius: 8px;
+        background: var(--primary);
+        color: #fff;
+        border: 1px solid var(--primary);
+        cursor: pointer;
+        font-weight: 600;
+        font-family: inherit;
+    }
+    .cw-btn:hover { filter: brightness(0.93); }
+    .cw-btn.secondary { background: transparent; color: var(--text); border-color: var(--border); }
+    .cw-btn.small { padding: 5px 10px; font-size: 12px; }
+    .cw-btn.danger { background: transparent; color: var(--danger); border-color: var(--border); }
+
+    /* Badges */
+    .cw-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 9px; border-radius: 99px;
+        font-size: 12px; font-weight: 600; white-space: nowrap;
+        border: 1px solid transparent;
+    }
+    .cw-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .cw-badge.draft { color: var(--text-light); background: color-mix(in srgb, var(--text-light) 14%, transparent); }
+    .cw-badge.submitted { color: var(--warning); background: color-mix(in srgb, var(--warning) 16%, transparent); }
+    .cw-badge.approved { color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
+
+    /* History */
+    .ts-week { margin-bottom: 18px; }
+    .ts-week-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .ts-week-title { font-weight: 700; font-size: 15px; }
+    .ts-week-meta { font-size: 13px; color: var(--text-light); }
+    .ts-week-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .ts-list { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg); }
+    .ts-row { padding: 10px 12px; border-bottom: 1px solid var(--border); border-left: 4px solid var(--border); }
+    .ts-row:last-child { border-bottom: none; }
+    .ts-row.draft { border-left-color: var(--text-light); }
+    .ts-row.submitted { border-left-color: var(--warning); }
+    .ts-row.approved { border-left-color: var(--success); }
+    .ts-row.empty { color: var(--text-light); border-left-color: transparent; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .ts-row-main { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .ts-day { font-weight: 600; font-size: 14px; min-width: 110px; }
+    .ts-times { font-size: 14px; flex: 1 1 160px; }
+    .ts-times small { color: var(--text-light); }
+    .ts-dur { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ts-row-actions { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+
+    /* Week table */
+    .ts-week-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .ts-week-nav .ts-week-head { flex: 1; margin: 0; }
+    .ts-nav-btn { width: 34px; height: 34px; padding: 0; flex: none; font-size: 16px; line-height: 1; }
+    .ts-nav-btn:disabled { opacity: .35; cursor: default; }
+    .ts-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 8px; }
+    .ts-cell {
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 10px 4px; min-height: 110px;
+        background: var(--bg); color: var(--text); font: inherit; text-align: center;
+        border: 1px solid var(--border); border-top: 4px solid var(--border);
+        border-radius: 10px; cursor: pointer;
+    }
+    .ts-cell:hover:not(:disabled) { border-color: var(--primary); }
+    .ts-cell:disabled { opacity: .45; cursor: default; }
+    .ts-cell.draft { border-top-color: var(--text-light); }
+    .ts-cell.submitted { border-top-color: var(--warning); }
+    .ts-cell.approved { border-top-color: var(--success); }
+    .ts-cell.selected { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .ts-cell-dow { font-size: 11px; color: var(--text-light); text-transform: uppercase; letter-spacing: .04em; }
+    .ts-cell-num { font-size: 18px; font-weight: 700; }
+    .ts-cell.today .ts-cell-num { background: var(--primary); color: #fff; border-radius: 99px; min-width: 28px; padding: 0 6px; }
+    .ts-cell-hours { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .ts-cell-times { font-size: 11px; color: var(--text-light); min-height: 14px; }
+    .ts-cell .cw-badge { font-size: 11px; padding: 2px 7px; }
+    .ts-detail { margin-top: 12px; }
+    .ts-detail-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    .ts-note { margin-top: 8px; font-size: 13px; color: var(--text-light); }
+    .ts-weekwrap { margin-bottom: 14px; }
+
+    @media (max-width: 520px) {
+        .ts-grid { grid-template-columns: 1fr; }
+        .ts-cell { flex-direction: row; justify-content: space-between; min-height: 0; padding: 8px 12px; text-align: left; gap: 10px; }
+        .ts-cell-times { flex: 1; min-height: 0; text-align: right; }
+    }
+
+    
+    .ts-toast {
+        position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px);
+        background: var(--text); color: var(--bg);
+        padding: 10px 16px; border-radius: 8px; font-size: 14px;
+        opacity: 0; pointer-events: none; transition: all .25s; max-width: 90vw;
+    }
+    .ts-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 420px) {
+        .ts-form { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="widget">
+    <h2 data-i18n="title"></h2>
+    <p class="sub" data-i18n="description"></p>
+
+    <div class="cw-card">
+        <div class="ts-summary" id="summary"></div>
+    </div>
+
+    <div id="weeks"></div>
+
+    <div class="cw-card">
+        <h3 id="formTitle"></h3>
+        <div class="ts-form">
+            <div class="ts-field full">
+                <label for="fDate" data-i18n="date"></label>
+                <input class="cw-input" type="date" id="fDate">
+            </div>
+            <div class="ts-field">
+                <label for="fStart" data-i18n="clockIn"></label>
+                <input class="cw-input" type="time" id="fStart">
+            </div>
+            <div class="ts-field">
+                <label for="fEnd" data-i18n="clockOut"></label>
+                <input class="cw-input" type="time" id="fEnd">
+            </div>
+            <div class="ts-field">
+                <label for="fBreak" data-i18n="breakMin"></label>
+                <input class="cw-input" type="number" id="fBreak" min="0" step="5" inputmode="numeric">
+            </div>
+            <div class="ts-field ts-net">
+                <span data-i18n="net"></span>
+                <b id="fNet">0:00 h</b>
+            </div>
+            <div class="ts-field full ts-error" id="fError" role="alert"></div>
+            <div class="ts-field full ts-actions">
+                <button class="cw-btn secondary" id="btnDraft" type="button"></button>
+                <button class="cw-btn" id="btnSubmit" type="button" data-i18n="submit"></button>
+                <button class="cw-btn secondary" id="btnCancel" type="button" data-i18n="cancelEdit" hidden></button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="ts-toast" id="toast" role="status"></div>
+
+<script>
+    // --- Language detection (per widgets/MULTILANGUAGE.md) ---
+    const LANG = (() => {
+        const l = navigator.language || '';
+        if (l.startsWith('de')) return 'de';
+        if (l.startsWith('fr')) return 'fr';
+        if (l.startsWith('es')) return 'es';
+        if (l.startsWith('ja')) return 'ja';
+        if (l === 'en-GB')      return 'en-GB';
+        return 'en-US';
+    })();
+    document.documentElement.lang = LANG;
+
+    const LOCALE = {
+        'de': 'de-DE', 'fr': 'fr-FR', 'es': 'es-ES',
+        'ja': 'ja-JP', 'en-GB': 'en-GB', 'en-US': 'en-US'
+    }[LANG];
+    const HOUR12 = LANG === 'en-GB' || LANG === 'en-US';
+
+    // --- Translations ---
+    const T = {
+        de: {
+            title: "Zeiterfassung",
+            description: "Arbeitszeiten manuell erfassen und Status der Tage verfolgen",
+            date: "Datum", clockIn: "Kommen", clockOut: "Gehen", breakMin: "Pause (Min.)", net: "Nettoarbeitszeit",
+            newEntry: "Neuer Eintrag", editEntry: "Eintrag bearbeiten",
+            saveDraft: "Als Entwurf speichern", updateDraft: "Entwurf aktualisieren", submit: "Zur Genehmigung einreichen", cancelEdit: "Abbrechen",
+            history: "Verlauf der letzten 4 Wochen",
+            thisWeek: "Diese Woche", target: "Soll", entries: "Einträge",
+            draft: "Entwurf", submitted: "Eingereicht", approved: "Genehmigt",
+            awaiting: "Wartet auf Genehmigung",
+            submitWeek: "Woche einreichen", edit: "Bearbeiten", del: "Löschen", submitOne: "Einreichen",
+            noEntry: "Kein Eintrag", add: "Hinzufügen", breakShort: "Pause", min: "Min.", week: "Woche",
+            errRequired: "Bitte Datum, Kommen und Gehen angeben.",
+            errOrder: "Gehen muss nach Kommen liegen.",
+            errFuture: "Zukünftige Tage können nicht erfasst werden.",
+            errBreak: "Die Pause ist länger als die Anwesenheit.",
+            errOverlap: "Der Zeitraum überschneidet sich mit einem anderen Eintrag.",
+            toastDraft: "Als Entwurf gespeichert", toastSubmitted: "Zur Genehmigung eingereicht",
+            toastDeleted: "Eintrag gelöscht", toastWeek: "Woche eingereicht",
+            lockedSubmitted: "Eingereicht – wartet auf Genehmigung, nicht mehr bearbeitbar.", lockedApproved: "Genehmigt – nicht mehr bearbeitbar.",
+            pickDay: "Tag auswählen, um Einträge anzuzeigen oder zu bearbeiten.", emptyDay: "Noch kein Eintrag – nutze das Formular unten.", prevWeek: "Vorherige Woche", nextWeek: "Nächste Woche",
+        },
+        fr: {
+            title: "Saisie des temps",
+            description: "Saisissez vos horaires manuellement et suivez le statut de chaque jour",
+            date: "Date", clockIn: "Arrivée", clockOut: "Départ", breakMin: "Pause (min)", net: "Temps net",
+            newEntry: "Nouvelle saisie", editEntry: "Modifier la saisie",
+            saveDraft: "Enregistrer comme brouillon", updateDraft: "Mettre à jour le brouillon", submit: "Soumettre pour validation", cancelEdit: "Annuler",
+            history: "Historique des 4 dernières semaines",
+            thisWeek: "Cette semaine", target: "Objectif", entries: "saisies",
+            draft: "Brouillon", submitted: "Soumis", approved: "Validé",
+            awaiting: "En attente de validation",
+            submitWeek: "Soumettre la semaine", edit: "Modifier", del: "Supprimer", submitOne: "Soumettre",
+            noEntry: "Aucune saisie", add: "Ajouter", breakShort: "Pause", min: "min", week: "Semaine",
+            errRequired: "Veuillez indiquer la date, l’arrivée et le départ.",
+            errOrder: "Le départ doit être après l’arrivée.",
+            errFuture: "Les jours futurs ne peuvent pas être saisis.",
+            errBreak: "La pause est plus longue que la présence.",
+            errOverlap: "Cette plage chevauche une autre saisie.",
+            toastDraft: "Enregistré comme brouillon", toastSubmitted: "Soumis pour validation",
+            toastDeleted: "Saisie supprimée", toastWeek: "Semaine soumise",
+            lockedSubmitted: "Soumis – en attente de validation, non modifiable.", lockedApproved: "Validé – non modifiable.",
+            pickDay: "Sélectionnez un jour pour voir ou modifier ses saisies.", emptyDay: "Aucune saisie – utilisez le formulaire ci-dessous.", prevWeek: "Semaine précédente", nextWeek: "Semaine suivante",
+        },
+        es: {
+            title: "Registro de horas",
+            description: "Introduce tu jornada manualmente y sigue el estado de cada día",
+            date: "Fecha", clockIn: "Entrada", clockOut: "Salida", breakMin: "Descanso (min)", net: "Tiempo neto",
+            newEntry: "Nuevo registro", editEntry: "Editar registro",
+            saveDraft: "Guardar como borrador", updateDraft: "Actualizar borrador", submit: "Enviar para aprobación", cancelEdit: "Cancelar",
+            history: "Historial de las últimas 4 semanas",
+            thisWeek: "Esta semana", target: "Objetivo", entries: "registros",
+            draft: "Borrador", submitted: "Enviado", approved: "Aprobado",
+            awaiting: "Pendiente de aprobación",
+            submitWeek: "Enviar semana", edit: "Editar", del: "Eliminar", submitOne: "Enviar",
+            noEntry: "Sin registro", add: "Añadir", breakShort: "Descanso", min: "min", week: "Semana",
+            errRequired: "Indica la fecha, la entrada y la salida.",
+            errOrder: "La salida debe ser posterior a la entrada.",
+            errFuture: "No se pueden registrar días futuros.",
+            errBreak: "El descanso es mayor que el tiempo de presencia.",
+            errOverlap: "El horario se solapa con otro registro.",
+            toastDraft: "Guardado como borrador", toastSubmitted: "Enviado para aprobación",
+            toastDeleted: "Registro eliminado", toastWeek: "Semana enviada",
+            lockedSubmitted: "Enviado – pendiente de aprobación, no editable.", lockedApproved: "Aprobado – no editable.",
+            pickDay: "Selecciona un día para ver o editar sus registros.", emptyDay: "Aún sin registro – usa el formulario de abajo.", prevWeek: "Semana anterior", nextWeek: "Semana siguiente",
+        },
+        ja: {
+            title: "勤怠入力",
+            description: "勤務時間を手動で入力し、日ごとのステータスを確認できます",
+            date: "日付", clockIn: "出勤", clockOut: "退勤", breakMin: "休憩（分）", net: "実働時間",
+            newEntry: "新規入力", editEntry: "入力を編集",
+            saveDraft: "下書き保存", updateDraft: "下書きを更新", submit: "承認申請する", cancelEdit: "キャンセル",
+            history: "直近4週間の履歴",
+            thisWeek: "今週", target: "目標", entries: "件",
+            draft: "下書き", submitted: "申請済み", approved: "承認済み",
+            awaiting: "承認待ち",
+            submitWeek: "週を申請", edit: "編集", del: "削除", submitOne: "申請",
+            noEntry: "入力なし", add: "追加", breakShort: "休憩", min: "分", week: "週",
+            errRequired: "日付、出勤、退勤を入力してください。",
+            errOrder: "退勤は出勤より後にしてください。",
+            errFuture: "未来の日付は入力できません。",
+            errBreak: "休憩が勤務時間より長くなっています。",
+            errOverlap: "他の入力と時間が重複しています。",
+            toastDraft: "下書きを保存しました", toastSubmitted: "承認申請しました",
+            toastDeleted: "入力を削除しました", toastWeek: "週を申請しました",
+            lockedSubmitted: "申請済み（承認待ち）のため編集できません。", lockedApproved: "承認済みのため編集できません。",
+            pickDay: "日付を選択すると入力の確認・編集ができます。", emptyDay: "入力なし – 下のフォームから追加してください。", prevWeek: "前の週", nextWeek: "次の週",
+        },
+        'en-GB': {
+            title: "Timesheet Entry",
+            description: "Enter working times manually and track draft, submitted and approved days",
+            date: "Date", clockIn: "Clock in", clockOut: "Clock out", breakMin: "Break (min)", net: "Net working time",
+            newEntry: "New entry", editEntry: "Edit entry",
+            saveDraft: "Save as draft", updateDraft: "Update draft", submit: "Submit for approval", cancelEdit: "Cancel",
+            history: "Last 4 weeks",
+            thisWeek: "This week", target: "Target", entries: "entries",
+            draft: "Draft", submitted: "Submitted", approved: "Approved",
+            awaiting: "Awaiting approval",
+            submitWeek: "Submit week", edit: "Edit", del: "Delete", submitOne: "Submit",
+            noEntry: "No entry", add: "Add", breakShort: "Break", min: "min", week: "Week",
+            errRequired: "Please enter a date, clock in and clock out time.",
+            errOrder: "Clock out must be after clock in.",
+            errFuture: "Future days cannot be entered.",
+            errBreak: "The break is longer than the time worked.",
+            errOverlap: "This time range overlaps another entry.",
+            toastDraft: "Saved as draft", toastSubmitted: "Submitted for approval",
+            toastDeleted: "Entry deleted", toastWeek: "Week submitted",
+            lockedSubmitted: "Submitted and awaiting approval, so it can no longer be edited.", lockedApproved: "Approved, so it can no longer be edited.",
+            pickDay: "Select a day to view or edit its entries.", emptyDay: "No entry yet – use the form below to add one.", prevWeek: "Previous week", nextWeek: "Next week",
+        },
+        'en-US': {
+            title: "Timesheet Entry",
+            description: "Enter working times manually and track draft, submitted and approved days",
+            date: "Date", clockIn: "Clock in", clockOut: "Clock out", breakMin: "Break (min)", net: "Net working time",
+            newEntry: "New entry", editEntry: "Edit entry",
+            saveDraft: "Save as draft", updateDraft: "Update draft", submit: "Submit for approval", cancelEdit: "Cancel",
+            history: "Last 4 weeks",
+            thisWeek: "This week", target: "Target", entries: "entries",
+            draft: "Draft", submitted: "Submitted", approved: "Approved",
+            awaiting: "Awaiting approval",
+            submitWeek: "Submit week", edit: "Edit", del: "Delete", submitOne: "Submit",
+            noEntry: "No entry", add: "Add", breakShort: "Break", min: "min", week: "Week",
+            errRequired: "Please enter a date, clock in and clock out time.",
+            errOrder: "Clock out must be after clock in.",
+            errFuture: "Future days cannot be entered.",
+            errBreak: "The break is longer than the time worked.",
+            errOverlap: "This time range overlaps another entry.",
+            toastDraft: "Saved as draft", toastSubmitted: "Submitted for approval",
+            toastDeleted: "Entry deleted", toastWeek: "Week submitted",
+            lockedSubmitted: "Submitted and awaiting approval, so it can no longer be edited.", lockedApproved: "Approved, so it can no longer be edited.",
+            pickDay: "Select a day to view or edit its entries.", emptyDay: "No entry yet – use the form below to add one.", prevWeek: "Previous week", nextWeek: "Next week",
+        },
+    };
+    const t = T[LANG] ?? T['en-US'];
+
+    // --- Staffbase brand color passthrough ---
+    function applySBBrand() {
+        var sb = getComputedStyle(document.documentElement).getPropertyValue('--sb-brand').trim();
+        if (sb) {
+            document.documentElement.style.setProperty('--primary', sb);
+            return;
+        }
+        try {
+            sb = window.parent.getComputedStyle(window.parent.document.documentElement)
+                    .getPropertyValue('--sb-brand').trim();
+            if (sb) document.documentElement.style.setProperty('--primary', sb);
+        } catch (e) { /* cross-origin, ignore */ }
+    }
+
+    // --- Date helpers (all mock data is anchored to today) ---
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+    const daysAgo = n => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); d.setDate(d.getDate() - n); return d; };
+    const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+    const fromMin = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+    const netMin = e => toMin(e.end) - toMin(e.start) - (e.brk || 0);
+    const fmtDur = m => Math.floor(m / 60) + ':' + pad(m % 60) + ' h';
+    const todayISO = iso(now);
+
+    const fmtDay = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
+    const fmtShort = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
+    const fmtClock = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit', hour12: HOUR12 });
+    const clock = hhmm => { const [h, m] = hhmm.split(':').map(Number); return fmtClock.format(new Date(2000, 0, 1, h, m)); };
+
+    const WEEK_TARGET = 40 * 60;
+    const WEEKS_SHOWN = 4;
+    const STORE_KEY = 'cw-timesheet-entries-v1';
+
+    // --- State ---
+    let entries = [];
+    let editingId = null;
+    let weekOffset = 0;        // 0 = this week, 1 = last week, ...
+    let selectedDate = null;
+
+    function seed() {
+        const out = [];
+        const thisMonday = mondayOf(now);
+        let id = 1;
+        for (let i = 1; i <= 27; i++) {
+            const d = daysAgo(i);
+            const wd = (d.getDay() + 6) % 7;            // 0 = Monday
+            if (wd > 4) continue;                       // weekdays only
+            const weeksBack = Math.round((thisMonday - mondayOf(d)) / 604800000);
+            let status = 'approved';
+            if (weeksBack === 0) status = 'draft';
+            else if (weeksBack === 1) status = wd <= 1 ? 'approved' : 'submitted';
+            const startMin = 8 * 60 + (i * 7 % 4) * 15; // 08:00 - 08:45
+            if (i % 5 === 2) {                          // split day: two entries
+                out.push({ id: id++, date: iso(d), start: '08:30', end: '12:30', brk: 0, status });
+                out.push({ id: id++, date: iso(d), start: '13:15', end: '17:30', brk: 0, status });
+            } else {
+                const len = 8 * 60 + 30 + (i % 3) * 10;
+                out.push({ id: id++, date: iso(d), start: fromMin(startMin), end: fromMin(startMin + len), brk: [30, 45, 60][i % 3], status });
+            }
+        }
+        return out;
+    }
+
+    function load() {
+        try {
+            const raw = localStorage.getItem(STORE_KEY);
+            if (raw) { entries = JSON.parse(raw); return; }
+        } catch (e) { /* storage unavailable */ }
+        entries = seed();
+    }
+    function persist() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(entries)); } catch (e) { /* ignore */ }
+    }
+
+    // --- Rendering ---
+    const $ = id => document.getElementById(id);
+    const badge = s => '<span class="cw-badge ' + s + '">' + t[s] + '</span>';
+
+    function weekStatus(list) {
+        if (list.some(e => e.status === 'draft')) return 'draft';
+        if (list.some(e => e.status === 'submitted')) return 'submitted';
+        return 'approved';
+    }
+
+    function renderSummary() {
+        const mon = mondayOf(now);
+        const monISO = iso(mon);
+        const sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+        const week = entries.filter(e => e.date >= monISO && e.date <= iso(sun));
+        const total = week.reduce((s, e) => s + netMin(e), 0);
+        const pct = Math.min(100, Math.round(total / WEEK_TARGET * 100));
+        const recentFrom = iso(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7 * (WEEKS_SHOWN - 1)));
+        const recent = entries.filter(e => e.date >= recentFrom);
+        const count = s => recent.filter(e => e.status === s).length;
+        $('summary').innerHTML =
+            '<div><div class="ts-summary-label">' + t.thisWeek + '</div>' +
+            '<div class="ts-summary-value">' + fmtDur(total) + ' <small>/ ' + fmtDur(WEEK_TARGET) + '</small></div></div>' +
+            '<div class="ts-summary-label" style="text-align:right">' + t.target + ' ' + pct + '%</div>' +
+            '<div class="ts-bar"><i style="width:' + pct + '%"></i></div>' +
+            '<div class="ts-counts">' +
+            ['draft', 'submitted', 'approved'].map(s => badge(s).replace('</span>', ' · ' + count(s) + '</span>')).join('') +
+            '</div>';
+    }
+
+    function rowHTML(e) {
+        const locked = e.status !== 'draft';
+        return '<div class="ts-row ' + e.status + '">' +
+            '<div class="ts-row-main">' +
+            '<div class="ts-times"><b>' + clock(e.start) + ' – ' + clock(e.end) + '</b> ' +
+            '<small>· ' + t.breakShort + ' ' + (e.brk || 0) + ' ' + t.min + '</small></div>' +
+            '<div class="ts-dur">' + fmtDur(netMin(e)) + '</div>' +
+            badge(e.status) +
+            '</div>' +
+            (locked ? '' :
+                '<div class="ts-row-actions">' +
+                '<button class="cw-btn small danger" data-act="del" data-id="' + e.id + '">' + t.del + '</button>' +
+                '<button class="cw-btn small secondary" data-act="edit" data-id="' + e.id + '">' + t.edit + '</button>' +
+                '<button class="cw-btn small" data-act="submit1" data-id="' + e.id + '">' + t.submitOne + '</button>' +
+                '</div>') +
+            '</div>';
+    }
+
+    const fmtDow = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
+    const fmtFull = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+    const byStart = (a, b) => a.start.localeCompare(b.start);
+
+    function renderWeek() {
+        const mon = mondayOf(now); mon.setDate(mon.getDate() - 7 * weekOffset);
+        const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(d.getDate() + i); return d; });
+        const dISO = days.map(iso);
+        const list = entries.filter(e => dISO.includes(e.date));
+        const total = list.reduce((s, e) => s + netMin(e), 0);
+        const drafts = list.filter(e => e.status === 'draft').length;
+        const idx = [0, 1, 2, 3, 4, 5, 6].filter(i => i < 5 || list.some(e => e.date === dISO[i]));
+        const range = fmtShort.format(days[0]) + ' – ' + fmtShort.format(days[6]);
+
+        let html = '<div class="ts-weekwrap"><div class="ts-week-nav">' +
+            '<button class="cw-btn secondary ts-nav-btn" data-act="prevWeek" aria-label="' + t.prevWeek + '"' + (weekOffset >= WEEKS_SHOWN - 1 ? ' disabled' : '') + '>‹</button>' +
+            '<div class="ts-week-head"><div><div class="ts-week-title">' + (weekOffset === 0 ? t.thisWeek + ' · ' : '') + range + '</div>' +
+            '<div class="ts-week-meta">' + fmtDur(total) + ' / ' + fmtDur(WEEK_TARGET) + ' · ' + list.length + ' ' + t.entries + '</div></div>' +
+            '<div class="ts-week-right">' + (list.length ? badge(weekStatus(list)) : '') +
+            (drafts ? '<button class="cw-btn small" data-act="submitWeek" data-week="' + iso(days[0]) + '">' + t.submitWeek + '</button>' : '') + '</div></div>' +
+            '<button class="cw-btn secondary ts-nav-btn" data-act="nextWeek" aria-label="' + t.nextWeek + '"' + (weekOffset <= 0 ? ' disabled' : '') + '>›</button></div>' +
+            '<div class="ts-grid" style="--cols:' + idx.length + '">';
+
+        idx.forEach(i => {
+            const ds = dISO[i];
+            const de = list.filter(e => e.date === ds).sort(byStart);
+            const st = de.length ? weekStatus(de) : 'none';
+            const sum = de.reduce((s, e) => s + netMin(e), 0);
+            html += '<button type="button" class="ts-cell ' + st + (ds === todayISO ? ' today' : '') + (ds === selectedDate ? ' selected' : '') + '"' +
+                ' data-act="selectDay" data-date="' + ds + '"' + (ds > todayISO ? ' disabled' : '') + '>' +
+                '<span class="ts-cell-dow">' + fmtDow.format(days[i]) + '</span>' +
+                '<span class="ts-cell-num">' + days[i].getDate() + '</span>' +
+                '<span class="ts-cell-hours">' + (de.length ? fmtDur(sum) : '–') + '</span>' +
+                '<span class="ts-cell-times">' + (de.length === 1 ? clock(de[0].start) + ' – ' + clock(de[0].end) : de.length ? de.length + ' ' + t.entries : '') + '</span>' +
+                (de.length ? badge(st) : '') + '</button>';
+        });
+        html += '</div>';
+
+        if (selectedDate && dISO.includes(selectedDate)) {
+            const de = list.filter(e => e.date === selectedDate).sort(byStart);
+            html += '<div class="ts-detail"><div class="ts-detail-title">' + fmtFull.format(parseISO(selectedDate)) + '</div>';
+            if (de.length) {
+                html += '<div class="ts-list">' + de.map(rowHTML).join('') + '</div>';
+                if (de.every(e => e.status !== 'draft'))
+                    html += '<div class="ts-note">' + (de.some(e => e.status === 'submitted') ? t.lockedSubmitted : t.lockedApproved) + '</div>';
+            } else {
+                html += '<div class="ts-note">' + t.emptyDay + '</div>';
+            }
+            html += '</div>';
+        } else {
+            html += '<div class="ts-note">' + t.pickDay + '</div>';
+        }
+        $('weeks').innerHTML = html + '</div>';
+    }
+
+    function render() { renderSummary(); renderWeek(); }
+
+    // --- Form ---
+    function updateNet() {
+        const s = $('fStart').value, e = $('fEnd').value, b = parseInt($('fBreak').value, 10) || 0;
+        const m = s && e ? toMin(e) - toMin(s) - b : 0;
+        $('fNet').textContent = fmtDur(Math.max(0, m));
+    }
+
+    function resetForm(keepDate) {
+        editingId = null;
+        if (!keepDate) $('fDate').value = todayISO;
+        $('fStart').value = '09:00';
+        $('fEnd').value = '17:30';
+        $('fBreak').value = 30;
+        $('fError').textContent = '';
+        $('formTitle').textContent = t.newEntry;
+        $('btnDraft').textContent = t.saveDraft;
+        $('btnCancel').hidden = true;
+        updateNet();
+    }
+
+    function validate() {
+        const date = $('fDate').value, start = $('fStart').value, end = $('fEnd').value;
+        const brk = parseInt($('fBreak').value, 10) || 0;
+        if (!date || !start || !end) return 'errRequired';
+        if (date > todayISO) return 'errFuture';
+        if (toMin(end) <= toMin(start)) return 'errOrder';
+        if (brk < 0 || brk >= toMin(end) - toMin(start)) return 'errBreak';
+        const clash = entries.some(e => e.id !== editingId && e.date === date &&
+            toMin(start) < toMin(e.end) && toMin(end) > toMin(e.start));
+        if (clash) return 'errOverlap';
+        return null;
+    }
+
+    let toastTimer;
+    function toast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function save(status) {
+        const err = validate();
+        $('fError').textContent = err ? t[err] : '';
+        if (err) return;
+        const data = { date: $('fDate').value, start: $('fStart').value, end: $('fEnd').value,
+                       brk: parseInt($('fBreak').value, 10) || 0, status };
+        if (editingId !== null) {
+            entries = entries.map(e => e.id === editingId ? { ...e, ...data } : e);
+        } else {
+            entries.push({ id: Date.now() + Math.floor(Math.random() * 1000), ...data });
+        }
+        persist();
+        resetForm(true);
+        render();
+        toast(status === 'draft' ? t.toastDraft : t.toastSubmitted);
+    }
+
+    function startEdit(id) {
+        const e = entries.find(x => x.id === id);
+        if (!e || e.status !== 'draft') return;
+        editingId = id;
+        $('fDate').value = e.date; $('fStart').value = e.start; $('fEnd').value = e.end; $('fBreak').value = e.brk || 0;
+        $('fError').textContent = '';
+        $('formTitle').textContent = t.editEntry;
+        $('btnDraft').textContent = t.updateDraft;
+        $('btnCancel').hidden = false;
+        updateNet();
+        $('fDate').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function onListClick(ev) {
+        const b = ev.target.closest('[data-act]');
+        if (!b) return;
+        const id = Number(b.dataset.id);
+        switch (b.dataset.act) {
+            case 'edit': startEdit(id); break;
+            case 'del':
+                entries = entries.filter(e => !(e.id === id && e.status === 'draft'));
+                if (editingId === id) resetForm(true);
+                persist(); render(); toast(t.toastDeleted); break;
+            case 'submit1':
+                entries = entries.map(e => e.id === id && e.status === 'draft' ? { ...e, status: 'submitted' } : e);
+                persist(); render(); toast(t.toastSubmitted); break;
+            case 'submitWeek': {
+                const mon = parseISO(b.dataset.week), end = new Date(mon); end.setDate(end.getDate() + 6);
+                const from = iso(mon), to = iso(end);
+                entries = entries.map(e => e.status === 'draft' && e.date >= from && e.date <= to ? { ...e, status: 'submitted' } : e);
+                persist(); render(); toast(t.toastWeek); break;
+            }
+            case 'prevWeek': weekOffset = Math.min(WEEKS_SHOWN - 1, weekOffset + 1); selectedDate = null; render(); break;
+            case 'nextWeek': weekOffset = Math.max(0, weekOffset - 1); selectedDate = null; render(); break;
+            case 'selectDay': {
+                const ds = b.dataset.date;
+                selectedDate = ds;
+                const dayDrafts = entries.filter(e => e.date === ds && e.status === 'draft');
+                if (dayDrafts.length === 1) startEdit(dayDrafts[0].id);
+                else if (!entries.some(e => e.date === ds)) { resetForm(true); $('fDate').value = ds; }
+                else resetForm(false);
+                render();
+                break;
+            }
+        }
+    }
+
+    // --- Init ---
+    function init() {
+        applySBBrand();
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            if (t[el.dataset.i18n] !== undefined) el.textContent = t[el.dataset.i18n];
+        });
+        $('fDate').max = todayISO;
+        load();
+        resetForm(false);
+        render();
+        ['fStart', 'fEnd', 'fBreak'].forEach(id => $(id).addEventListener('input', updateNet));
+        $('btnDraft').addEventListener('click', () => save('draft'));
+        $('btnSubmit').addEventListener('click', () => save('submitted'));
+        $('btnCancel').addEventListener('click', () => resetForm(true));
+        $('weeks').addEventListener('click', onListClick);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+
+<!-- Widget usage counter — see CLAUDE.md -->
+<script>(function(){try{if(location.search.indexOf('preview=1')!==-1)return;var n=location.pathname.split('/').pop();if(!n||n==='index.html')return;var url='https://widget-counter.klauejohann.workers.dev/bump/'+encodeURIComponent(n);if(navigator.sendBeacon)navigator.sendBeacon(url);else fetch(url,{method:'POST',keepalive:true}).catch(function(){});var k='widgetCounts',c=JSON.parse(localStorage.getItem(k)||'{}');c[n]=(c[n]||0)+1;localStorage.setItem(k,JSON.stringify(c));}catch(e){}})();</script>
+
+</body>
+</html>
