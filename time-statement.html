@@ -687,14 +687,10 @@
     const chipsEl = document.getElementById('chips');
     const modalEl = document.getElementById('modal');
     const viewEl = document.getElementById('pdfView');
-    let currentUrl = null;
     let activePreset = 1;
 
     function fileName(y, m) {
         return PL.file + '_' + y + '-' + pad2(m + 1) + '.pdf';
-    }
-    function pdfUrl(y, m) {
-        return URL.createObjectURL(new Blob([statementPdf(y, m)], { type: 'application/pdf' }));
     }
 
     function renderChips() {
@@ -744,21 +740,34 @@
         setRange(parseYmd(fromEl.value), parseYmd(toEl.value), 0);
     }
 
-    function downloadPdf(y, m) {
-        const url = pdfUrl(y, m);
+    // Save the PDF. Mobile app webviews usually ignore <a download> on blob URLs, so on
+    // touch devices we first try the native share sheet ("Save to Files", etc.).
+    async function downloadPdf(y, m) {
+        const name = fileName(y, m);
+        const bytes = statementPdf(y, m);
+        const isTouch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+        try {
+            const file = new File([bytes], name, { type: 'application/pdf' });
+            if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: name });
+                return;
+            }
+        } catch (e) {
+            if (e && e.name === 'AbortError') return; // user closed the share sheet
+        }
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
         const a = document.createElement('a');
-        a.href = url; a.download = fileName(y, m);
+        a.href = url; a.download = name;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
 
     function openViewer(y, m) {
         closeViewer();
-        currentUrl = pdfUrl(y, m);
         const D = monthData(y, m);
         document.getElementById('modalTitle').textContent = t.modalTitle + ' · ' + fmtDate(D.start) + ' – ' + fmtDate(D.end);
         const dl = document.getElementById('modalDownload');
-        dl.href = currentUrl; dl.download = fileName(y, m);
+        dl.href = '#'; dl.onclick = e => { e.preventDefault(); downloadPdf(y, m); };
         dl.innerHTML = SVG_DL + t.download;
         document.getElementById('modalClose').textContent = t.close;
         const escH = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -784,7 +793,6 @@
     function closeViewer() {
         modalEl.classList.remove('is-open');
         viewEl.innerHTML = '';
-        if (currentUrl) { const u = currentUrl; currentUrl = null; setTimeout(() => URL.revokeObjectURL(u), 1000); }
     }
 
     function init() {
