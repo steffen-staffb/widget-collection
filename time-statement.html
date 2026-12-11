@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Staffbase brand color via ?brand= URL param (sb-brand-url-param) -->
+<script>(function(){try{var b=new URLSearchParams(location.search).get('brand');if(b&&/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(b)){document.documentElement.style.setProperty('--sb-brand',b);}}catch(e){}})();</script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="widget-name" content="Time Statement">
+<meta name="widget-description" content="Pick a period and view or download your time statement as a PDF">
+<meta name="widget-tags" content="HR Data, Reports & Dashboards, File Management">
+<title>Time Statement</title>
+
+<style>
+    :root {
+        color-scheme: only light;
+        --primary: var(--sb-brand, #2563eb);
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --text: #1f2937;
+        --text-light: #6b7280;
+        --bg: #ffffff;
+        --bg-gray: #f9fafb;
+        --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        margin: 0;
+        padding: 0;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .widget {
+        width: 100%;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 16px;
+    }
+
+    .widget h2 {
+        margin: 0 0 4px 0;
+        font-size: 22px;
+        letter-spacing: -0.01em;
+    }
+
+    .widget .cw-sub {
+        color: var(--text-light);
+        margin: 0 0 16px 0;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    /* ---------- Period selector ---------- */
+    .cw-filter {
+        background: var(--bg-gray);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+
+    .cw-filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: flex-end;
+    }
+
+    .cw-field { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1 1 140px; }
+    .cw-field label { font-size: 12px; font-weight: 600; color: var(--text-light); }
+
+    .cw-field input[type="date"] {
+        font: inherit;
+        font-size: 14px;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 10px;
+        width: 100%;
+    }
+    .cw-field input[type="date"]:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+    .cw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .cw-chip {
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        cursor: pointer;
+    }
+    .cw-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .cw-chip.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* ---------- Statement list ---------- */
+    .cw-table { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg); }
+
+    .cw-grid {
+        display: grid;
+        grid-template-columns: minmax(150px, 1.6fr) repeat(3, minmax(70px, 1fr)) 84px;
+        gap: 8px;
+        align-items: center;
+        padding: 12px 14px;
+    }
+
+    .cw-head {
+        background: var(--bg-gray);
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-light);
+    }
+    .cw-head .cw-num, .cw-row .cw-num { text-align: right; }
+
+    .cw-year {
+        padding: 8px 14px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-light);
+        background: var(--bg-gray);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .cw-row { border-bottom: 1px solid var(--border); font-size: 13px; }
+    .cw-row:last-child { border-bottom: none; }
+    .cw-row .cw-period { font-weight: 700; font-size: 14px; }
+    .cw-row .cw-num { font-variant-numeric: tabular-nums; }
+    .cw-row .cw-unit { color: var(--text-light); font-size: 11px; }
+
+    .cw-actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .cw-icon-btn {
+        width: 34px; height: 34px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        cursor: pointer;
+        padding: 0;
+    }
+    .cw-icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .cw-icon-btn svg { width: 18px; height: 18px; }
+
+    .cw-empty { padding: 28px 14px; text-align: center; color: var(--text-light); font-size: 14px; }
+
+    /* ---------- Buttons ---------- */
+    .cw-btn {
+        padding: 9px 14px;
+        font-size: 14px;
+        border-radius: 8px;
+        background: var(--primary);
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        font-family: inherit;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .cw-btn:hover { filter: brightness(0.93); }
+    .cw-btn.cw-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .cw-btn.cw-secondary:hover { border-color: var(--primary); color: var(--primary); filter: none; }
+    .cw-btn svg { width: 16px; height: 16px; }
+
+    /* ---------- PDF viewer ---------- */
+    .cw-modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(17, 24, 39, 0.5);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        z-index: 10;
+    }
+    .cw-modal.is-open { display: flex; }
+    .cw-modal-card {
+        background: var(--bg);
+        border-radius: 12px;
+        width: 100%;
+        max-width: 900px;
+        height: 100%;
+        max-height: 96vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .cw-modal-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+    }
+    .cw-modal-title { font-weight: 700; font-size: 15px; }
+    .cw-modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cw-view { flex: 1; overflow: auto; background: #e5e7eb; padding: 12px; -webkit-overflow-scrolling: touch; }
+    .cw-paper {
+        background: #fff;
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto 12px;
+        padding: 4% 3%;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+        overflow: hidden;
+    }
+    .cw-paper pre {
+        margin: 0;
+        font-family: "Courier New", Courier, monospace;
+        line-height: 1.38;
+        white-space: pre;
+        color: #000;
+    }
+    .cw-paper pre .cw-blue { color: #1a1abf; }
+    .cw-paper pre .cw-bold { font-weight: 700; }
+
+    /* ---------- Narrow screens ---------- */
+    @media (max-width: 600px) {
+        .cw-head { display: none; }
+        .cw-grid.cw-row {
+            grid-template-columns: 1fr 1fr 1fr;
+            row-gap: 6px;
+        }
+        .cw-row .cw-period { grid-column: 1 / 3; }
+        .cw-row .cw-actions { grid-column: 3; grid-row: 1; }
+        .cw-row .cw-num { text-align: left; display: flex; flex-direction: column; }
+        .cw-row .cw-num::before {
+            content: attr(data-label);
+            font-size: 11px;
+            color: var(--text-light);
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="widget">
+    <h2 data-i18n="title">My Time Statements</h2>
+    <p class="cw-sub" data-i18n="description">Pick a period, then view or download your time statement as a PDF.</p>
+
+    <div class="cw-filter">
+        <div class="cw-filter-row">
+            <div class="cw-field">
+                <label for="fromDate" data-i18n="from">From</label>
+                <input type="date" id="fromDate">
+            </div>
+            <div class="cw-field">
+                <label for="toDate" data-i18n="to">To</label>
+                <input type="date" id="toDate">
+            </div>
+        </div>
+        <div class="cw-chips" id="chips"></div>
+    </div>
+
+    <div class="cw-table" id="list"></div>
+</div>
+
+<div class="cw-modal" id="modal" role="dialog" aria-modal="true">
+    <div class="cw-modal-card">
+        <div class="cw-modal-head">
+            <div class="cw-modal-title" id="modalTitle"></div>
+            <div class="cw-modal-actions">
+                <a class="cw-btn" id="modalDownload"></a>
+                <button class="cw-btn cw-secondary" id="modalClose" type="button"></button>
+            </div>
+        </div>
+        <div class="cw-view" id="pdfView"></div>
+    </div>
+</div>
+
+<script>
+    // --- Language detection (per widgets/MULTILANGUAGE.md) ---
+    const LANG = (() => {
+        const l = navigator.language || '';
+        if (l.startsWith('de')) return 'de';
+        if (l.startsWith('fr')) return 'fr';
+        if (l.startsWith('es')) return 'es';
+        if (l.startsWith('ja')) return 'ja';
+        if (l === 'en-GB')      return 'en-GB';
+        return 'en-US';
+    })();
+    document.documentElement.lang = LANG;
+
+    const LOCALE = {
+        'de': 'de-DE', 'fr': 'fr-FR', 'es': 'es-ES',
+        'ja': 'ja-JP', 'en-GB': 'en-GB', 'en-US': 'en-US'
+    }[LANG];
+
+    // --- Translations ---
+    const T = {
+        de: {
+            title: 'Meine Zeitnachweise',
+            description: 'Wähle einen Zeitraum und zeige deinen Zeitnachweis als PDF an oder lade ihn herunter.',
+            from: 'Von', to: 'Bis',
+            last1: 'Letzter Monat', last3: 'Letzte 3 Monate', last12: 'Letzte 12 Monate',
+            colPeriod: 'Zeitraum', colPlanned: 'Geplante Stunden', colWorked: 'Geleistete Stunden', colAbsence: 'Abwesenheitsstunden',
+            year: 'Jahr', unit: 'Stunden',
+            view: 'Anzeigen', download: 'Herunterladen', close: 'Schließen',
+            empty: 'Keine Zeitnachweise im gewählten Zeitraum.',
+            fileBase: 'Zeitnachweis', modalTitle: 'Zeitnachweis',
+        },
+        fr: {
+            title: 'Mes relevés de temps',
+            description: "Choisissez une période, puis affichez ou téléchargez votre relevé de temps en PDF.",
+            from: 'Du', to: 'Au',
+            last1: 'Dernier mois', last3: '3 derniers mois', last12: '12 derniers mois',
+            colPeriod: 'Période', colPlanned: 'Heures prévues', colWorked: 'Heures effectuées', colAbsence: "Heures d'absence",
+            year: 'Année', unit: 'heures',
+            view: 'Afficher', download: 'Télécharger', close: 'Fermer',
+            empty: 'Aucun relevé pour la période choisie.',
+            fileBase: 'Releve-de-temps', modalTitle: 'Relevé de temps',
+        },
+        es: {
+            title: 'Mis registros de tiempo',
+            description: 'Elige un periodo y consulta o descarga tu registro de tiempo en PDF.',
+            from: 'Desde', to: 'Hasta',
+            last1: 'Último mes', last3: 'Últimos 3 meses', last12: 'Últimos 12 meses',
+            colPeriod: 'Periodo', colPlanned: 'Horas previstas', colWorked: 'Horas trabajadas', colAbsence: 'Horas de ausencia',
+            year: 'Año', unit: 'horas',
+            view: 'Ver', download: 'Descargar', close: 'Cerrar',
+            empty: 'No hay registros en el periodo elegido.',
+            fileBase: 'Registro-de-tiempo', modalTitle: 'Registro de tiempo',
+        },
+        ja: {
+            title: '勤務時間明細',
+            description: '期間を選択して、勤務時間明細をPDFで表示・ダウンロードできます。',
+            from: '開始', to: '終了',
+            last1: '先月', last3: '過去3か月', last12: '過去12か月',
+            colPeriod: '期間', colPlanned: '所定時間', colWorked: '実労働時間', colAbsence: '欠勤・休暇時間',
+            year: '年', unit: '時間',
+            view: '表示', download: 'ダウンロード', close: '閉じる',
+            empty: '選択した期間の明細はありません。',
+            fileBase: 'Time-Statement', modalTitle: '勤務時間明細',
+        },
+        'en-GB': {
+            title: 'My Time Statements',
+            description: 'Pick a period, then view or download your time statement as a PDF.',
+            from: 'From', to: 'To',
+            last1: 'Last month', last3: 'Last 3 months', last12: 'Last 12 months',
+            colPeriod: 'Period', colPlanned: 'Planned hours', colWorked: 'Worked hours', colAbsence: 'Absence hours',
+            year: 'Year', unit: 'hrs',
+            view: 'View', download: 'Download', close: 'Close',
+            empty: 'No time statements in the selected period.',
+            fileBase: 'Time-Statement', modalTitle: 'Time statement',
+        },
+        'en-US': {
+            title: 'My Time Statements',
+            description: 'Pick a period, then view or download your time statement as a PDF.',
+            from: 'From', to: 'To',
+            last1: 'Last month', last3: 'Last 3 months', last12: 'Last 12 months',
+            colPeriod: 'Period', colPlanned: 'Planned hours', colWorked: 'Worked hours', colAbsence: 'Absence hours',
+            year: 'Year', unit: 'hrs',
+            view: 'View', download: 'Download', close: 'Close',
+            empty: 'No time statements in the selected period.',
+            fileBase: 'Time-Statement', modalTitle: 'Time statement',
+        },
+    };
+    const t = T[LANG] ?? T['en-US'];
+
+    // Labels inside the generated PDF (Courier / Latin-1 only, Japanese falls back to English)
+    const PL_ALL = {
+        de: { period: 'Zeitraum', to: 'bis', persNo: 'PersNr.', name: 'Name', area: 'Bereich', areaVal: '4100 Produktion', page: 'Seite', date: 'Datum',
+              results: 'Einzelergebnisse', day: 'Tag', text: 'Text', in: 'Kommen', out: 'Gehen', pres: 'TagSum', net: 'Netto', target: 'Soll', flex: 'Gleitz',
+              sums: 'S U M M E N', flexPrev: 'Gleitzeit Vorperiode', flexCur: 'Gleitzeit aktuelle Periode', flexCum: 'Gleitzeit kumuliert',
+              expired: 'Verfallene Stunden', leave: 'Resturlaub', days: 'Tage', vac: 'Urlaub', hol: 'Feiertag', doc: 'Arztbesuch', file: 'Zeitnachweis' },
+        en: { period: 'Period', to: 'to', persNo: 'Staff no.', name: 'Name', area: 'Department', areaVal: '4100 Production', page: 'Page', date: 'Date',
+              results: 'Daily results', day: 'Day', text: 'Text', in: 'In', out: 'Out', pres: 'Pres.', net: 'Net', target: 'Target', flex: 'Flex',
+              sums: 'T O T A L S', flexPrev: 'Flextime previous period', flexCur: 'Flextime current period', flexCum: 'Flextime cumulative',
+              expired: 'Forfeited hours', leave: 'Remaining leave', days: 'days', vac: 'Vacation', hol: 'Public holiday', doc: 'Doctor visit', file: 'Time-Statement' },
+        fr: { period: 'Période', to: 'au', persNo: 'Matricule', name: 'Nom', area: 'Service', areaVal: '4100 Production', page: 'Page', date: 'Date',
+              results: 'Résultats journaliers', day: 'Jour', text: 'Texte', in: 'Arr.', out: 'Dép.', pres: 'Prés.', net: 'Net', target: 'Prévu', flex: 'Solde',
+              sums: 'T O T A U X', flexPrev: 'Horaire variable période préc.', flexCur: 'Horaire variable période act.', flexCum: 'Horaire variable cumulé',
+              expired: 'Heures expirées', leave: 'Congés restants', days: 'jours', vac: 'Congés', hol: 'Jour férié', doc: 'Visite médicale', file: 'Releve-de-temps' },
+        es: { period: 'Periodo', to: 'al', persNo: 'N.º pers.', name: 'Nombre', area: 'Área', areaVal: '4100 Producción', page: 'Página', date: 'Fecha',
+              results: 'Resultados diarios', day: 'Día', text: 'Texto', in: 'Entr.', out: 'Sal.', pres: 'Pres.', net: 'Neto', target: 'Prev.', flex: 'Saldo',
+              sums: 'T O T A L E S', flexPrev: 'Flexibilidad periodo anterior', flexCur: 'Flexibilidad periodo actual', flexCum: 'Flexibilidad acumulada',
+              expired: 'Horas caducadas', leave: 'Vacaciones restantes', days: 'días', vac: 'Vacaciones', hol: 'Festivo', doc: 'Visita médica', file: 'Registro-de-tiempo' },
+    };
+    const PDFLANG = ({ de: 'de', fr: 'fr', es: 'es' })[LANG] || 'en';
+    const PL = PL_ALL[PDFLANG];
+    const PDFLOC = { de: 'de-DE', fr: 'fr-FR', es: 'es-ES', en: 'en-GB' }[PDFLANG];
+
+    // --- Staffbase brand color passthrough ---
+    function applySBBrand() {
+        var sb = getComputedStyle(document.documentElement).getPropertyValue('--sb-brand').trim();
+        if (sb) {
+            document.documentElement.style.setProperty('--primary', sb);
+            return;
+        }
+        try {
+            sb = window.parent.getComputedStyle(window.parent.document.documentElement)
+                    .getPropertyValue('--sb-brand').trim();
+            if (sb) document.documentElement.style.setProperty('--primary', sb);
+        } catch (e) { /* cross-origin, ignore */ }
+    }
+
+    function applyTranslations() {
+        applySBBrand();
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.dataset.i18n;
+            if (t[key] !== undefined) el.textContent = t[key];
+        });
+    }
+
+    // =====================================================================
+    // Date helpers — everything is anchored to "today", so the mock data
+    // always covers the last 12 months, whenever the widget is opened.
+    // =====================================================================
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    const pad2 = n => String(n).padStart(2, '0');
+    const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    const parseYmd = s => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+    function addMonths(d, n) {
+        const r = new Date(d.getFullYear(), d.getMonth() + n, 1);
+        const last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+        r.setDate(Math.min(d.getDate(), last));
+        return r;
+    }
+    const MIN_DATE = new Date(addMonths(today, -12).getFullYear(), addMonths(today, -12).getMonth(), 1);
+
+    const fmtDate = (d, loc) => new Intl.DateTimeFormat(loc || LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+    const fmtNum1 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    // =====================================================================
+    // Mock time-tracking data (deterministic per month, no hardcoded dates)
+    // =====================================================================
+    function rng(seed) {
+        return function () {
+            seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+            let x = Math.imul(seed ^ seed >>> 15, 1 | seed);
+            x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x;
+            return ((x ^ x >>> 14) >>> 0) / 4294967296;
+        };
+    }
+
+    function easter(y) {
+        const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+        const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(y, mo - 1, da);
+    }
+    function holidays(y) {
+        const e = easter(y), s = new Set();
+        [-2, 1, 39, 50].forEach(n => s.add(ymd(new Date(y, e.getMonth(), e.getDate() + n))));
+        [[0, 1], [4, 1], [9, 3], [11, 25], [11, 26]].forEach(p => s.add(ymd(new Date(y, p[0], p[1]))));
+        return s;
+    }
+
+    const memo = {};
+    // All working days of a month (Mon-Fri), unfiltered.
+    function fullMonth(y, m) {
+        const key = y + '-' + m;
+        if (memo[key]) return memo[key];
+        const r = rng(y * 100 + m + 7), hol = holidays(y);
+        const n = new Date(y, m + 1, 0).getDate();
+        const days = [];
+        for (let d = 1; d <= n; d++) {
+            const dt = new Date(y, m, d), wd = dt.getDay();
+            if (wd === 0 || wd === 6) continue;
+            days.push({ dt: dt, hol: hol.has(ymd(dt)) });
+        }
+        const free = days.filter(x => !x.hol);
+        const vac = new Set();
+        if (r() < 0.45 && free.length > 10) {
+            const len = 2 + Math.floor(r() * 4);
+            const st = 3 + Math.floor(r() * (free.length - len - 6));
+            for (let i = 0; i < len; i++) vac.add(free[st + i].dt.getDate());
+        }
+        let doc = -1;
+        if (r() < 0.55) {
+            for (let tries = 0; tries < 10; tries++) {
+                const c = free[Math.floor(r() * free.length)].dt.getDate();
+                if (!vac.has(c)) { doc = c; break; }
+            }
+        }
+        const rows = days.map(x => {
+            const dd = x.dt.getDate();
+            const row = { dt: x.dt, type: 'work', soll: 480, abs: 0, net: 0, k1: 0, g1: 0, k2: 0, g2: 0, pres: 0 };
+            if (x.hol) { row.type = 'hol'; row.soll = 0; return row; }
+            if (vac.has(dd)) { row.type = 'vac'; row.abs = 480; return row; }
+            row.k1 = 450 + Math.floor(r() * 60);
+            const dev = Math.round((r() - 0.5) * 50);
+            if (dd === doc) {
+                row.type = 'doc';
+                const first = 150;
+                row.g1 = row.k1 + first;
+                row.k2 = row.g1 + 120;               // 2 h doctor appointment
+                const second = 210 + Math.round(dev / 3);
+                row.g2 = row.k2 + second;
+                row.net = first + second;
+                row.abs = 120;
+            } else {
+                const first = 210 + Math.floor(r() * 60);
+                row.g1 = row.k1 + first;
+                row.k2 = row.g1 + 30 + Math.floor(r() * 20);
+                row.net = 480 + dev;
+                row.g2 = row.k2 + (row.net - first);
+            }
+            row.pres = row.g2 - row.k1;
+            return row;
+        });
+        rows.forEach(rw => { rw.gl = rw.net + rw.abs - rw.soll; });
+        memo[key] = rows;
+        return rows;
+    }
+
+    // Month data; the running month only contains days up to yesterday.
+    function monthData(y, m) {
+        const rows = fullMonth(y, m).filter(rw => rw.dt <= yesterday);
+        const sum = k => rows.reduce((a, rw) => a + rw[k], 0);
+        return {
+            y: y, m: m, rows: rows,
+            soll: sum('soll'), net: sum('net'), abs: sum('abs'), gl: sum('gl'), pres: sum('pres'),
+            vacDays: rows.filter(rw => rw.type === 'vac').length,
+            start: new Date(y, m, 1),
+            end: new Date(Math.min(new Date(y, m + 1, 0).getTime(), today.getTime())),
+        };
+    }
+
+    const BASE_CARRY = 150; // flextime balance (minutes) 24 months ago
+    function flextimeBefore(y, m) {
+        let total = BASE_CARRY;
+        let d = addMonths(new Date(today.getFullYear(), today.getMonth(), 1), -24);
+        while (d.getFullYear() < y || (d.getFullYear() === y && d.getMonth() < m)) {
+            total += monthData(d.getFullYear(), d.getMonth()).gl;
+            d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+        }
+        return total;
+    }
+    function leaveLeft(y, m) {
+        let used = 0;
+        for (let i = 0; i <= m; i++) used += monthData(y, i).vacDays;
+        return 30 - used;
+    }
+
+    // =====================================================================
+    // Minimal PDF writer (text only, built-in Courier font, no libraries)
+    // =====================================================================
+    function buildPdf(pages, fs, lh, x0, y0) {
+        const esc = s => s.replace(/[\\()]/g, '\\$&');
+        const san = s => s.replace(/[–—]/g, '-').replace(/€/g, 'EUR').replace(/[^\x00-\xff]/g, '?');
+        const objs = {};
+        const nPages = pages.length;
+        objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+        objs[2] = '<< /Type /Pages /Kids [' + pages.map((_, i) => (5 + i * 2) + ' 0 R').join(' ') + '] /Count ' + nPages + ' >>';
+        objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>';
+        objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>';
+        pages.forEach((lines, i) => {
+            let s = '';
+            lines.forEach((ln, j) => {
+                if (!ln.t) return;
+                const y = y0 - j * lh;
+                s += 'BT /' + (ln.b ? 'F2' : 'F1') + ' ' + fs + ' Tf ' + (ln.c === 'blue' ? '0.1 0.1 0.75' : '0 0 0') +
+                     ' rg ' + x0.toFixed(2) + ' ' + y.toFixed(2) + ' Td (' + esc(san(ln.t)) + ') Tj ET\n';
+            });
+            objs[5 + i * 2] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (6 + i * 2) + ' 0 R >>';
+            objs[6 + i * 2] = '<< /Length ' + s.length + ' >>\nstream\n' + s + 'endstream';
+        });
+        const count = 4 + nPages * 2;
+        let out = '%PDF-1.4\n';
+        const offsets = [];
+        for (let n = 1; n <= count; n++) {
+            offsets[n] = out.length;
+            out += n + ' 0 obj\n' + objs[n] + '\nendobj\n';
+        }
+        const xref = out.length;
+        out += 'xref\n0 ' + (count + 1) + '\n0000000000 65535 f \n';
+        for (let n = 1; n <= count; n++) out += String(offsets[n]).padStart(10, '0') + ' 00000 n \n';
+        out += 'trailer\n<< /Size ' + (count + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+        const bytes = new Uint8Array(out.length);
+        for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+        return bytes;
+    }
+
+    // Layout of one monthly statement as monospace text lines.
+    function statementLayout(y, m) {
+        const D = monthData(y, m);
+        const W = 87;
+        const padR = (s, n) => { s = String(s); return s.length >= n ? s.slice(0, n) : s + ' '.repeat(n - s.length); };
+        const padL = (s, n) => { s = String(s); return s.length >= n ? s.slice(-n) : ' '.repeat(n - s.length) + s; };
+        const center = (s, n) => { const l = Math.floor((n - s.length) / 2); return ' '.repeat(Math.max(0, l)) + s + ' '.repeat(Math.max(0, n - s.length - l)); };
+        const lr = (l, r) => l + ' '.repeat(Math.max(1, W - l.length - r.length)) + r;
+        const hm = min => Math.floor(Math.abs(min) / 60) + ':' + pad2(Math.abs(min) % 60);
+        const sg = min => (min < 0 ? '-' : (min > 0 ? '+' : '')) + hm(min);
+        const tod = min => pad2(Math.floor(min / 60)) + ':' + pad2(min % 60);
+        const wdFmt = new Intl.DateTimeFormat(PDFLOC, { weekday: 'short' });
+        const dec = new Intl.NumberFormat(PDFLOC, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+        const line = (g1, g2, g3) => '| ' + g1 + ' | ' + g2 + ' | ' + g3 + ' |';
+        const rule = '+' + '-'.repeat(24) + '+' + '-'.repeat(29) + '+' + '-'.repeat(30) + '+';
+        const tableHead = [
+            { t: rule },
+            { t: '|' + center(PL.results, W - 2) + '|' },
+            { t: rule },
+            { t: line(padR(PL.day, 6) + padR(PL.text, 16),
+                      [PL.in, PL.out, PL.in, PL.out].map(x => padR(x, 6)).join(' '),
+                      padL(PL.pres.slice(0, 6), 6) + ' ' + padL(PL.net.slice(0, 6), 6) + ' ' + padL(PL.target.slice(0, 6), 6) + ' ' + padL(PL.flex.slice(0, 7), 7)), b: true },
+            { t: rule },
+        ];
+
+        const body = [];
+        D.rows.forEach(rw => {
+            const label = { work: '', vac: PL.vac, hol: PL.hol, doc: PL.doc }[rw.type];
+            const wd = wdFmt.format(rw.dt).replace('.', '').slice(0, 3);
+            const g1 = pad2(rw.dt.getDate()) + ' ' + padR(wd, 3) + ' ' + padR(label, 15);
+            const times = rw.net > 0
+                ? [rw.k1, rw.g1, rw.k2, rw.g2].map(v => padR(tod(v), 6)).join(' ')
+                : ' '.repeat(27);
+            const g3 = rw.net > 0
+                ? padL(hm(rw.pres), 6) + ' ' + padL(hm(rw.net), 6) + ' ' + padL(hm(rw.soll), 6) + ' ' + padL(sg(rw.gl), 7)
+                : ' '.repeat(6) + ' ' + ' '.repeat(6) + ' ' + padL(rw.soll ? hm(rw.soll) : '', 6) + ' ' + ' '.repeat(7);
+            body.push({ t: line(g1, times, g3) });
+        });
+        const foot = [
+            { t: rule },
+            { t: line(padR(PL.sums, 22), ' '.repeat(27),
+                      padL(hm(D.pres), 6) + ' ' + padL(hm(D.net), 6) + ' ' + padL(hm(D.soll), 6) + ' ' + padL(sg(D.gl), 7)), b: true },
+            { t: rule },
+            { t: '' },
+        ];
+        const prev = flextimeBefore(y, m);
+        const sumLines = [
+            [PL.flexPrev, sg(prev) + ' h'],
+            [PL.flexCur, sg(D.gl) + ' h'],
+            [PL.flexCum, sg(prev + D.gl) + ' h'],
+            [PL.expired, '0:00 h'],
+            [PL.leave, dec.format(leaveLeft(y, m)) + ' ' + PL.days],
+        ].map(p => ({ t: padR(p[0], 34) + ': ' + p[1] }));
+        const items = body.concat(foot, sumLines);
+
+        // paginate
+        const FS = 9, LH = 13.2, CAP = Math.floor((841.89 - 96) / LH);
+        const headLines = 5, tableHeadLines = tableHead.length;
+        const perPage = CAP - headLines - tableHeadLines - 1;
+        const chunks = [];
+        for (let i = 0; i < items.length; i += perPage) chunks.push(items.slice(i, i + perPage));
+        const total = chunks.length;
+        const todayStr = fmtDate(today, PDFLOC);
+        const pages = chunks.map((chunk, idx) => {
+            const head = [
+                { t: lr(padR(PL.period, 10) + ': ' + fmtDate(D.start, PDFLOC) + ' ' + PL.to + ' ' + fmtDate(D.end, PDFLOC), PL.page + ' : ' + (idx + 1) + '/' + total), c: 'blue' },
+                { t: padR(PL.persNo, 10) + ': 104233', c: 'blue' },
+                { t: lr(padR(PL.name, 10) + ': Maya Kumar', PL.date + ' : ' + todayStr), c: 'blue' },
+                { t: padR(PL.area, 10) + ': ' + PL.areaVal, c: 'blue' },
+                { t: '' },
+            ];
+            const lines = head.concat(tableHead, chunk);
+            if (idx < total - 1) lines.push({ t: rule });
+            return lines;
+        });
+        const x0 = (595.28 - W * 0.6 * FS) / 2;
+        return { pages: pages, FS: FS, LH: LH, x0: x0, y0: 841.89 - 48 - FS, W: W };
+    }
+    function statementPdf(y, m) {
+        const L = statementLayout(y, m);
+        return buildPdf(L.pages, L.FS, L.LH, L.x0, L.y0);
+    }
+
+    // =====================================================================
+    // UI
+    // =====================================================================
+    const SVG_VIEW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const SVG_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+
+    const fromEl = document.getElementById('fromDate');
+    const toEl = document.getElementById('toDate');
+    const listEl = document.getElementById('list');
+    const chipsEl = document.getElementById('chips');
+    const modalEl = document.getElementById('modal');
+    const viewEl = document.getElementById('pdfView');
+    let currentUrl = null;
+    let activePreset = 1;
+
+    function fileName(y, m) {
+        return PL.file + '_' + y + '-' + pad2(m + 1) + '.pdf';
+    }
+    function pdfUrl(y, m) {
+        return URL.createObjectURL(new Blob([statementPdf(y, m)], { type: 'application/pdf' }));
+    }
+
+    function renderChips() {
+        chipsEl.innerHTML = [[1, t.last1], [3, t.last3], [12, t.last12]].map(p =>
+            '<button type="button" class="cw-chip' + (activePreset === p[0] ? ' is-active' : '') + '" data-n="' + p[0] + '">' + p[1] + '</button>'
+        ).join('');
+    }
+
+    function renderList() {
+        const from = parseYmd(fromEl.value), to = parseYmd(toEl.value);
+        const months = [];
+        let d = new Date(from.getFullYear(), from.getMonth(), 1);
+        while (d <= to) { months.push({ y: d.getFullYear(), m: d.getMonth() }); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
+        months.reverse();
+        if (!months.length) { listEl.innerHTML = '<div class="cw-empty">' + t.empty + '</div>'; return; }
+
+        let html = '<div class="cw-grid cw-head"><div>' + t.colPeriod + '</div><div class="cw-num">' + t.colPlanned +
+            '</div><div class="cw-num">' + t.colWorked + '</div><div class="cw-num">' + t.colAbsence + '</div><div></div></div>';
+        let lastYear = null;
+        months.forEach(mo => {
+            if (mo.y !== lastYear) { html += '<div class="cw-year">' + t.year + ': ' + mo.y + '</div>'; lastYear = mo.y; }
+            const D = monthData(mo.y, mo.m);
+            const cell = (label, min) => '<div class="cw-num" data-label="' + label + '">' + fmtNum1.format(min / 60) + ' <span class="cw-unit">' + t.unit + '</span></div>';
+            html += '<div class="cw-grid cw-row"><div class="cw-period">' + fmtDate(D.start) + ' – ' + fmtDate(D.end) + '</div>' +
+                cell(t.colPlanned, D.soll) + cell(t.colWorked, D.net) + cell(t.colAbsence, D.abs) +
+                '<div class="cw-actions">' +
+                '<button class="cw-icon-btn" type="button" data-act="view" data-y="' + mo.y + '" data-m="' + mo.m + '" title="' + t.view + '" aria-label="' + t.view + '">' + SVG_VIEW + '</button>' +
+                '<button class="cw-icon-btn" type="button" data-act="dl" data-y="' + mo.y + '" data-m="' + mo.m + '" title="' + t.download + '" aria-label="' + t.download + '">' + SVG_DL + '</button>' +
+                '</div></div>';
+        });
+        listEl.innerHTML = html;
+    }
+
+    function setRange(from, to, preset) {
+        if (from < MIN_DATE) from = MIN_DATE;
+        if (to > today) to = today;
+        if (from > to) { const x = from; from = to; to = x; }
+        fromEl.value = ymd(from);
+        toEl.value = ymd(to);
+        activePreset = preset || 0;
+        renderChips();
+        renderList();
+    }
+
+    function onDateChange() {
+        if (!fromEl.value || !toEl.value) return;
+        setRange(parseYmd(fromEl.value), parseYmd(toEl.value), 0);
+    }
+
+    function downloadPdf(y, m) {
+        const url = pdfUrl(y, m);
+        const a = document.createElement('a');
+        a.href = url; a.download = fileName(y, m);
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function openViewer(y, m) {
+        closeViewer();
+        currentUrl = pdfUrl(y, m);
+        const D = monthData(y, m);
+        document.getElementById('modalTitle').textContent = t.modalTitle + ' · ' + fmtDate(D.start) + ' – ' + fmtDate(D.end);
+        const dl = document.getElementById('modalDownload');
+        dl.href = currentUrl; dl.download = fileName(y, m);
+        dl.innerHTML = SVG_DL + t.download;
+        document.getElementById('modalClose').textContent = t.close;
+        const escH = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        viewEl.innerHTML = statementLayout(y, m).pages.map(pg =>
+            '<div class="cw-paper"><pre>' + pg.map(ln => {
+                const cls = (ln.c === 'blue' ? ' cw-blue' : '') + (ln.b ? ' cw-bold' : '');
+                return cls ? '<span class="' + cls.trim() + '">' + escH(ln.t) + '</span>' : escH(ln.t);
+            }).join('\n') + '</pre></div>').join('');
+        modalEl.classList.add('is-open');
+        viewEl.scrollTop = 0;
+        fitPaper();
+    }
+
+    // Scale the monospace text so one line (87 characters) always fits the paper width
+    function fitPaper() {
+        document.querySelectorAll('.cw-paper').forEach(p => {
+            const cs = getComputedStyle(p);
+            const w = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            p.querySelector('pre').style.fontSize = (w / (87 * 0.6)).toFixed(2) + 'px';
+        });
+    }
+
+    function closeViewer() {
+        modalEl.classList.remove('is-open');
+        viewEl.innerHTML = '';
+        if (currentUrl) { const u = currentUrl; currentUrl = null; setTimeout(() => URL.revokeObjectURL(u), 1000); }
+    }
+
+    function init() {
+        applyTranslations();
+        fromEl.min = ymd(MIN_DATE); fromEl.max = ymd(today);
+        toEl.min = ymd(MIN_DATE); toEl.max = ymd(today);
+        // Default period: today minus one month until today
+        setRange(addMonths(today, -1), today, 1);
+
+        fromEl.addEventListener('change', onDateChange);
+        toEl.addEventListener('change', onDateChange);
+        chipsEl.addEventListener('click', e => {
+            const b = e.target.closest('[data-n]');
+            if (b) setRange(addMonths(today, -Number(b.dataset.n)), today, Number(b.dataset.n));
+        });
+        listEl.addEventListener('click', e => {
+            const b = e.target.closest('[data-act]');
+            if (!b) return;
+            const y = Number(b.dataset.y), m = Number(b.dataset.m);
+            if (b.dataset.act === 'view') openViewer(y, m); else downloadPdf(y, m);
+        });
+        document.getElementById('modalClose').addEventListener('click', closeViewer);
+        modalEl.addEventListener('click', e => { if (e.target === modalEl) closeViewer(); });
+        window.addEventListener('resize', fitPaper);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+
+<!-- Widget usage counter — see CLAUDE.md -->
+<script>(function(){try{if(location.search.indexOf('preview=1')!==-1)return;var n=location.pathname.split('/').pop();if(!n||n==='index.html')return;var url='https://widget-counter.klauejohann.workers.dev/bump/'+encodeURIComponent(n);if(navigator.sendBeacon)navigator.sendBeacon(url);else fetch(url,{method:'POST',keepalive:true}).catch(function(){});var k='widgetCounts',c=JSON.parse(localStorage.getItem(k)||'{}');c[n]=(c[n]||0)+1;localStorage.setItem(k,JSON.stringify(c));}catch(e){}})();</script>
+
+</body>
+</html>
