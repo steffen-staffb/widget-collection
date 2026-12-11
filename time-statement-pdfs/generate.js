@@ -7,7 +7,7 @@
  *
  * It runs the widget's own PDF generator (so widget and PDFs can never drift apart)
  * once per language and writes <outDir>/<lang>/Time-Statement_YYYY-MM.pdf (de, en, fr, es).
- * Copy the four language folders to the root of the GitHub Pages repo that the widget
+ * Copy the whole output folder (time-statement-pdfs-out) to the root of the GitHub Pages repo that the widget
  * points at (PDF_DEFAULT_BASE in time-statement.html, or the ?pdfbase= URL parameter).
  * Every month is generated as a complete month: the clock is set to the year after the
  * last year. Re-run it (and commit the result) when the range no longer covers today.

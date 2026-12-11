@@ -697,7 +697,7 @@
 
     // Static PDFs hosted on GitHub Pages (generate them with time-statement-pdfs/generate.js).
     // Override with ?pdfbase=https://... if the files live somewhere else.
-    const PDF_DEFAULT_BASE = 'https://steffen-staffb.github.io/widget-collection/';
+    const PDF_DEFAULT_BASE = 'https://steffen-staffb.github.io/widget-collection/time-statement-pdfs-out/';
     const PDF_BASE = (() => {
         const o = new URLSearchParams(location.search).get('pdfbase');
         const base = (o && /^https:\/\//.test(o)) ? o : PDF_DEFAULT_BASE;
