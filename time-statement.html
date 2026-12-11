@@ -227,6 +227,20 @@
     .cw-paper pre .cw-blue { color: #1a1abf; }
     .cw-paper pre .cw-bold { font-weight: 700; }
 
+    /* ---------- Print (= "Save as PDF" inside sandboxed iframes) ---------- */
+    @page { size: A4; margin: 12mm; }
+    @media print {
+        body > .widget { display: none !important; }
+        .cw-modal { position: static; display: block; background: none; padding: 0; }
+        .cw-modal-head { display: none; }
+        .cw-modal-card { max-height: none; height: auto; overflow: visible; border-radius: 0; }
+        .cw-view { overflow: visible; background: #fff; padding: 0; }
+        .cw-paper { box-shadow: none; max-width: none; margin: 0; padding: 0; page-break-after: always; }
+        .cw-paper:last-child { page-break-after: auto; }
+        .cw-paper pre { font-size: 11px !important; }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+
     /* ---------- Narrow screens ---------- */
     @media (max-width: 600px) {
         .cw-head { display: none; }
@@ -303,6 +317,7 @@
     // --- Translations ---
     const T = {
         de: {
+            saveAs: 'Als PDF speichern',
             title: 'Meine Zeitnachweise',
             description: 'Wähle einen Zeitraum und zeige deinen Zeitnachweis als PDF an oder lade ihn herunter.',
             from: 'Von', to: 'Bis',
@@ -314,6 +329,7 @@
             fileBase: 'Zeitnachweis', modalTitle: 'Zeitnachweis',
         },
         fr: {
+            saveAs: 'Enregistrer en PDF',
             title: 'Mes relevés de temps',
             description: "Choisissez une période, puis affichez ou téléchargez votre relevé de temps en PDF.",
             from: 'Du', to: 'Au',
@@ -325,6 +341,7 @@
             fileBase: 'Releve-de-temps', modalTitle: 'Relevé de temps',
         },
         es: {
+            saveAs: 'Guardar como PDF',
             title: 'Mis registros de tiempo',
             description: 'Elige un periodo y consulta o descarga tu registro de tiempo en PDF.',
             from: 'Desde', to: 'Hasta',
@@ -336,6 +353,7 @@
             fileBase: 'Registro-de-tiempo', modalTitle: 'Registro de tiempo',
         },
         ja: {
+            saveAs: 'PDFとして保存',
             title: '勤務時間明細',
             description: '期間を選択して、勤務時間明細をPDFで表示・ダウンロードできます。',
             from: '開始', to: '終了',
@@ -347,6 +365,7 @@
             fileBase: 'Time-Statement', modalTitle: '勤務時間明細',
         },
         'en-GB': {
+            saveAs: 'Save as PDF',
             title: 'My Time Statements',
             description: 'Pick a period, then view or download your time statement as a PDF.',
             from: 'From', to: 'To',
@@ -358,6 +377,7 @@
             fileBase: 'Time-Statement', modalTitle: 'Time statement',
         },
         'en-US': {
+            saveAs: 'Save as PDF',
             title: 'My Time Statements',
             description: 'Pick a period, then view or download your time statement as a PDF.',
             from: 'From', to: 'To',
@@ -740,11 +760,23 @@
         setRange(parseYmd(fromEl.value), parseYmd(toEl.value), 0);
     }
 
-    // Save the PDF. Mobile app webviews usually ignore <a download> on blob URLs, so on
-    // touch devices we first try the native share sheet ("Save to Files", etc.).
+    // Staffbase embeds widgets in a sandboxed iframe without "allow-downloads", so a normal
+    // file download is silently blocked there. Framed: share sheet (mobile) or the browser's
+    // print dialog ("Save as PDF", allowed via allow-modals). Standalone: real file download.
+    const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+    let viewerKey = null;
+
     async function downloadPdf(y, m) {
         const name = fileName(y, m);
         const bytes = statementPdf(y, m);
+        if (!FRAMED) {
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            const a = document.createElement('a');
+            a.href = url; a.download = name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            return;
+        }
         const isTouch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
         try {
             const file = new File([bytes], name, { type: 'application/pdf' });
@@ -755,20 +787,18 @@
         } catch (e) {
             if (e && e.name === 'AbortError') return; // user closed the share sheet
         }
-        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-        const a = document.createElement('a');
-        a.href = url; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        if (viewerKey !== y + '-' + m || !modalEl.classList.contains('is-open')) openViewer(y, m);
+        setTimeout(() => window.print(), 150);
     }
 
     function openViewer(y, m) {
         closeViewer();
+        viewerKey = y + '-' + m;
         const D = monthData(y, m);
         document.getElementById('modalTitle').textContent = t.modalTitle + ' · ' + fmtDate(D.start) + ' – ' + fmtDate(D.end);
         const dl = document.getElementById('modalDownload');
         dl.href = '#'; dl.onclick = e => { e.preventDefault(); downloadPdf(y, m); };
-        dl.innerHTML = SVG_DL + t.download;
+        dl.innerHTML = SVG_DL + (FRAMED ? t.saveAs : t.download);
         document.getElementById('modalClose').textContent = t.close;
         const escH = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
         viewEl.innerHTML = statementLayout(y, m).pages.map(pg =>
@@ -793,6 +823,7 @@
     function closeViewer() {
         modalEl.classList.remove('is-open');
         viewEl.innerHTML = '';
+        viewerKey = null;
     }
 
     function init() {
