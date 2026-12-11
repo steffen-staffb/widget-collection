@@ -1,0 +1,73 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 4735 >>
+stream
+BT /F1 9 Tf 0.1 0.1 0.75 rg 62.74 784.89 Td (Periodo   : 01/12/2029 al 31/12/2029                                       Página : 1/1) Tj ET
+BT /F1 9 Tf 0.1 0.1 0.75 rg 62.74 771.69 Td (N.º pers. : 104233) Tj ET
+BT /F1 9 Tf 0.1 0.1 0.75 rg 62.74 758.49 Td (Nombre    : Maya Kumar                                               Fecha : 01/01/2030) Tj ET
+BT /F1 9 Tf 0.1 0.1 0.75 rg 62.74 745.29 Td (Área      : 4100 Producción) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 718.89 Td (+------------------------+-----------------------------+------------------------------+) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 705.69 Td (|                                 Resultados diarios                                  |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 692.49 Td (+------------------------+-----------------------------+------------------------------+) Tj ET
+BT /F2 9 Tf 0 0 0 rg 62.74 679.29 Td (| Día   Texto            | Entr.  Sal.   Entr.  Sal.   |  Pres.   Neto  Prev.   Saldo |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 666.09 Td (+------------------------+-----------------------------+------------------------------+) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 652.89 Td (| 03 lun                 | 07:54  11:51  12:39  16:46  |   8:52   8:04   8:00   +0:04 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 639.69 Td (| 04 mar                 | 07:30  11:48  12:22  16:23  |   8:53   8:19   8:00   +0:19 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 626.49 Td (| 05 mié                 | 07:46  12:01  12:37  16:15  |   8:29   7:53   8:00   -0:07 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 613.29 Td (| 06 jue                 | 07:49  11:19  11:53  16:14  |   8:25   7:51   8:00   -0:09 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 600.09 Td (| 07 vie Visita médica   | 08:27  10:57  12:57  16:31  |   8:04   6:04   8:00   +0:04 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 586.89 Td (| 10 lun                 | 08:14  12:40  13:11  16:29  |   8:15   7:44   8:00   -0:16 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 573.69 Td (| 11 mar Vacaciones      |                             |                 8:00         |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 560.49 Td (| 12 mié Vacaciones      |                             |                 8:00         |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 547.29 Td (| 13 jue Vacaciones      |                             |                 8:00         |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 534.09 Td (| 14 vie Vacaciones      |                             |                 8:00         |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 520.89 Td (| 17 lun Vacaciones      |                             |                 8:00         |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 507.69 Td (| 18 mar                 | 08:18  12:24  12:59  16:33  |   8:15   7:40   8:00   -0:20 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 494.49 Td (| 19 mié                 | 08:20  11:55  12:35  17:01  |   8:41   8:01   8:00   +0:01 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 481.29 Td (| 20 jue                 | 07:51  12:00  12:32  16:43  |   8:52   8:20   8:00   +0:20 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 468.09 Td (| 21 vie                 | 08:23  12:00  12:40  17:08  |   8:45   8:05   8:00   +0:05 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 454.89 Td (| 24 lun                 | 07:39  11:58  12:30  16:21  |   8:42   8:10   8:00   +0:10 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 441.69 Td (| 25 mar Festivo         |                             |                              |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 428.49 Td (| 26 mié Festivo         |                             |                              |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 415.29 Td (| 27 jue                 | 08:16  12:13  12:58  16:40  |   8:24   7:39   8:00   -0:21 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 402.09 Td (| 28 vie                 | 07:51  12:03  12:34  16:20  |   8:29   7:58   8:00   -0:02 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 388.89 Td (| 31 lun                 | 08:18  12:17  12:51  16:30  |   8:12   7:38   8:00   -0:22 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 375.69 Td (+------------------------+-----------------------------+------------------------------+) Tj ET
+BT /F2 9 Tf 0 0 0 rg 62.74 362.49 Td (| T O T A L E S          |                             | 119:18 109:26 152:00   -0:34 |) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 349.29 Td (+------------------------+-----------------------------+------------------------------+) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 322.89 Td (Flexibilidad periodo anterior     : -14:09 h) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 309.69 Td (Flexibilidad periodo actual       : -0:34 h) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 296.49 Td (Flexibilidad acumulada            : -14:43 h) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 283.29 Td (Horas caducadas                   : 0:00 h) Tj ET
+BT /F1 9 Tf 0 0 0 rg 62.74 270.09 Td (Vacaciones restantes              : 8,0 días) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000210 00000 n 
+0000000310 00000 n 
+0000000452 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+5238
+%%EOF
