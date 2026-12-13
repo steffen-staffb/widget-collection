@@ -70,8 +70,11 @@
         gap: 12px;
         align-items: flex-end;
     }
+    @media (max-width: 480px) {
+        .cw-filter-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    }
 
-    .cw-field { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1 1 140px; }
+    .cw-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 140px; }
     .cw-field label { font-size: 12px; font-weight: 600; color: var(--text-light); }
 
     .cw-field input[type="date"] {
@@ -83,7 +86,14 @@
         border-radius: 8px;
         padding: 9px 10px;
         width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        -webkit-appearance: none;
+        appearance: none;
+        min-height: 40px;
     }
+    .cw-field input[type="date"]::-webkit-date-and-time-value { text-align: left; min-width: 0; }
     .cw-field input[type="date"]:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 
     .cw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -207,6 +217,8 @@
     }
     .cw-modal-title { font-weight: 700; font-size: 15px; }
     .cw-modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cw-modal-actions [hidden] { display: none; }
+    .cw-url { width: 100%; font: inherit; font-size: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
     .cw-view { flex: 1; overflow: auto; background: #e5e7eb; padding: 12px; -webkit-overflow-scrolling: touch; }
     .cw-paper {
         background: #fff;
@@ -275,6 +287,7 @@
             <div class="cw-modal-title" id="modalTitle"></div>
             <div class="cw-modal-actions">
                 <a class="cw-btn" id="modalDownload"></a>
+                <button class="cw-btn cw-secondary" id="modalCopy" type="button" hidden></button>
                 <button class="cw-btn cw-secondary" id="modalClose" type="button"></button>
             </div>
         </div>
@@ -303,6 +316,7 @@
     // --- Translations ---
     const T = {
         de: {
+            copyLink: "Link kopieren", copied: "Kopiert – in neuem Tab einfügen",
             openPdf: 'PDF öffnen',
             title: 'Meine Zeitnachweise',
             description: 'Wähle einen Zeitraum und zeige deinen Zeitnachweis als PDF an oder lade ihn herunter.',
@@ -315,6 +329,7 @@
             fileBase: 'Zeitnachweis', modalTitle: 'Zeitnachweis',
         },
         fr: {
+            copyLink: "Copier le lien", copied: "Copié – coller dans un nouvel onglet",
             openPdf: 'Ouvrir le PDF',
             title: 'Mes relevés de temps',
             description: "Choisissez une période, puis affichez ou téléchargez votre relevé de temps en PDF.",
@@ -327,6 +342,7 @@
             fileBase: 'Releve-de-temps', modalTitle: 'Relevé de temps',
         },
         es: {
+            copyLink: "Copiar enlace", copied: "Copiado – pegar en una pestaña nueva",
             openPdf: 'Abrir PDF',
             title: 'Mis registros de tiempo',
             description: 'Elige un periodo y consulta o descarga tu registro de tiempo en PDF.',
@@ -339,6 +355,7 @@
             fileBase: 'Registro-de-tiempo', modalTitle: 'Registro de tiempo',
         },
         ja: {
+            copyLink: "リンクをコピー", copied: "コピーしました – 新しいタブに貼り付け",
             openPdf: 'PDFを開く',
             title: '勤務時間明細',
             description: '期間を選択して、勤務時間明細をPDFで表示・ダウンロードできます。',
@@ -351,6 +368,7 @@
             fileBase: 'Time-Statement', modalTitle: '勤務時間明細',
         },
         'en-GB': {
+            copyLink: "Copy link", copied: "Copied – paste into a new tab",
             openPdf: 'Open PDF',
             title: 'My Time Statements',
             description: 'Pick a period, then view or download your time statement as a PDF.',
@@ -363,6 +381,7 @@
             fileBase: 'Time-Statement', modalTitle: 'Time statement',
         },
         'en-US': {
+            copyLink: "Copy link", copied: "Copied – paste into a new tab",
             openPdf: 'Open PDF',
             title: 'My Time Statements',
             description: 'Pick a period, then view or download your time statement as a PDF.',
@@ -756,6 +775,33 @@
         setRange(parseYmd(fromEl.value), parseYmd(toEl.value), 0);
     }
 
+    const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+
+    function copyLink(url, btn) {
+        const done = () => { btn.textContent = t.copied; setTimeout(() => { btn.textContent = t.copyLink; }, 4000); };
+        const legacy = () => {
+            const ta = document.createElement('textarea');
+            ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { /* ignore */ }
+            ta.remove();
+            if (ok) done(); else showUrl(url);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, legacy);
+        else legacy();
+    }
+    // Last resort when copying is blocked: show the link selected so it can be copied by hand
+    function showUrl(url) {
+        let inp = document.getElementById('modalUrl');
+        if (!inp) {
+            inp = document.createElement('input');
+            inp.id = 'modalUrl'; inp.className = 'cw-url'; inp.readOnly = true;
+            document.querySelector('.cw-modal-head').appendChild(inp);
+        }
+        inp.value = url; inp.focus(); inp.select();
+    }
+
     function openViewer(y, m) {
         closeViewer();
         const D = monthData(y, m);
@@ -765,6 +811,12 @@
         dl.target = '_blank'; dl.rel = 'noopener';
         dl.innerHTML = SVG_DL + t.openPdf;
         document.getElementById('modalClose').textContent = t.close;
+        // Inside a sandboxed embed (desktop) Chrome blocks PDFs opened by a click, so offer the
+        // plain link to paste into a new tab, which works.
+        const cp = document.getElementById('modalCopy');
+        cp.hidden = !(FRAMED && window.matchMedia && matchMedia('(pointer: fine)').matches);
+        cp.textContent = t.copyLink;
+        cp.onclick = () => copyLink(pdfHref(y, m), cp);
         const escH = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
         viewEl.innerHTML = statementLayout(y, m).pages.map(pg =>
             '<div class="cw-paper"><pre>' + pg.map(ln => {
@@ -788,6 +840,7 @@
     function closeViewer() {
         modalEl.classList.remove('is-open');
         viewEl.innerHTML = '';
+        const u = document.getElementById('modalUrl'); if (u) u.remove();
     }
 
     function init() {
